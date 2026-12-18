@@ -2062,37 +2062,67 @@ Rules:
         btn.addEventListener('click', () => showToast('音声認識未対応のブラウザです。入力欄またはワンタップ発話をお使いください。'));
         return;
       }
-      const rec = new SR();
-      rec.lang = state.accent || 'en-US';
-      rec.interimResults = false;
-      rec.maxAlternatives = 1;
-      rec.onstart = () => {
-        state.isListening = true;
-        btn.classList.add('bg-orange-700', 'pulse-ring');
-        btn.classList.remove('bg-teal-700');
-        setCatherineStatus('聞き取り中', 'orange');
-      };
-      rec.onend = () => {
-        state.isListening = false;
-        btn.classList.remove('bg-orange-700', 'pulse-ring');
-        btn.classList.add('bg-teal-700');
-        setCatherineStatus('あなたの番', 'emerald');
-      };
-      rec.onresult = (e) => { const t = e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : ''; if (t) handleSend(t); };
-      rec.onerror = (e) => {
-        const code = e && e.error ? e.error : '';
-        showToast(code === 'not-allowed' || code === 'service-not-allowed'
-          ? 'マイクの許可が必要です。ブラウザ設定をご確認ください。テキスト入力も使えます。'
-          : code === 'no-speech' ? '音声が聞き取れませんでした。もう一度お試しください。'
-          : '音声認識を使えませんでした。テキスト入力をご利用ください。');
+      // iPhone Safari対策（ストーリーEnglishで実証した方式）:
+      // 認識オブジェクトはタップごとに新規作成し、読み上げ停止後少し待って開始。
+      // 途中結果も受け取り、最終結果が来なくても送信に使う。
+      let active = null;
+      const setBtn = (on) => {
+        btn.classList.toggle('bg-orange-700', on);
+        btn.classList.toggle('pulse-ring', on);
+        btn.classList.toggle('bg-teal-700', !on);
       };
       btn.addEventListener('click', () => {
-        if (state.isListening) { try { rec.stop(); } catch (e) {} }
-        else {
-          try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
-          rec.lang = state.accent || 'en-US';
-          try { rec.start(); } catch (e) { showToast('音声認識を開始できませんでした。テキスト入力をご利用ください。'); }
+        if (active) {
+          const a = active;
+          if (!a.started) { a.dead = true; active = null; state.isListening = false; setBtn(false); setCatherineStatus('あなたの番', 'emerald'); return; }
+          try { a.rec.stop(); } catch (e) {}
+          return;
         }
+        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+        const rec = new SR();
+        rec.lang = state.accent || 'en-US';
+        rec.continuous = false;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        const a = { rec, started: false, dead: false, got: false, err: '', last: '' };
+        active = a;
+        state.recognition = rec;
+        const send = (t) => { if (!a.got && t) { a.got = true; handleSend(t); } };
+        rec.onstart = () => { state.isListening = true; setBtn(true); setCatherineStatus('聞き取り中', 'orange'); };
+        rec.onresult = (e) => {
+          if (a.dead) return;
+          let finalT = '', interim = '';
+          for (let i = 0; i < e.results.length; i++) {
+            const res = e.results[i];
+            if (res.isFinal) finalT = res[0] ? res[0].transcript : '';
+            else interim = res[0] ? res[0].transcript : '';
+          }
+          if (finalT) { a.last = finalT; send(finalT); }
+          else if (interim) a.last = interim;
+        };
+        rec.onerror = (e) => { if (!a.dead) a.err = (e && e.error) || ''; };
+        rec.onend = () => {
+          if (active === a) active = null;
+          state.isListening = false;
+          setBtn(false);
+          setCatherineStatus('あなたの番', 'emerald');
+          if (a.dead || a.got) return;
+          if (a.last && a.err !== 'not-allowed' && a.err !== 'service-not-allowed') { send(a.last); return; }
+          showToast(a.err === 'not-allowed' || a.err === 'service-not-allowed'
+            ? 'マイクの許可が必要です。ブラウザ設定をご確認ください。テキスト入力も使えます。'
+            : a.err === 'no-speech' ? '音声が聞き取れませんでした。もう一度お試しください。'
+            : a.err === 'network' ? '通信エラーで聞き取れませんでした。電波のよい場所でもう一度どうぞ。'
+            : '音声認識を使えませんでした。テキスト入力をご利用ください。');
+        };
+        setTimeout(() => {
+          if (a.dead) return;
+          try { rec.start(); a.started = true; }
+          catch (e) {
+            if (active === a) active = null;
+            state.isListening = false; setBtn(false); setCatherineStatus('あなたの番', 'emerald');
+            showToast('音声認識を開始できませんでした。少し待ってもう一度どうぞ。テキスト入力も使えます。');
+          }
+        }, 250);
       });
     }
 

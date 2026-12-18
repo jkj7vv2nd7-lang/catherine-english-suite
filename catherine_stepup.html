@@ -857,26 +857,71 @@
         btn.addEventListener('click', () => showToast('このブラウザではマイクが使えません。下のカードをタップしてね！'));
         return;
       }
-      const rec = new SR();
-      rec.lang = 'en-US';
-      rec.continuous = false;
-      rec.interimResults = false;
-      rec.maxAlternatives = 3;
-      rec.onstart = () => { state.isListening = true; btn.classList.add('bg-red-500', 'pulse-ring'); btn.classList.remove('bg-emerald-600'); };
-      rec.onend = () => { state.isListening = false; btn.classList.remove('bg-red-500', 'pulse-ring'); btn.classList.add('bg-emerald-600'); };
-      rec.onresult = (e) => {
-        const alts = Array.from(e.results[0]).map(r => r.transcript);
-        const step = getStep();
-        document.getElementById('free-input').value = alts.find(t => isCorrect(t, step)) || alts[0] || '';
-        checkAnswer();
-      };
-      rec.onerror = (e) => {
-        const msgs = { 'not-allowed': 'マイクの許可が必要です。ブラウザの設定で許可するか、カードで答えてね。', 'no-speech': '声が聞こえませんでした。もう一度どうぞ。', 'audio-capture': 'マイクが見つかりません。カードや入力で答えてね。', 'network': '音声認識の通信に失敗しました。カードや入力で答えてね。' };
-        showToast(msgs[e.error] || '声を取得できませんでした。カードタップや入力でも試せるよ！');
+      // iPhone Safari対策（ストーリーEnglishで実証した方式）:
+      // ・認識オブジェクトはタップのたびに新規作成する（再利用すると2回目以降が失敗しやすい）
+      // ・読み上げ停止の直後は少し待ってから開始する
+      // ・途中結果（interim）も受け取り、最終結果が来なくても判定に使う
+      let active = null;
+      const setBtn = (on) => {
+        btn.classList.toggle('bg-red-500', on);
+        btn.classList.toggle('pulse-ring', on);
+        btn.classList.toggle('bg-emerald-600', !on);
       };
       btn.addEventListener('click', () => {
-        if (state.isListening) rec.stop();
-        else { stopSpeech(); try { rec.start(); } catch (e) { showToast('マイクを開始できませんでした。カードや入力で答えてね。'); } }
+        if (active) {
+          const a = active;
+          if (!a.started) { a.dead = true; active = null; state.isListening = false; setBtn(false); showToast('聞き取りを中止しました。'); return; }
+          try { a.rec.stop(); } catch (e) {}
+          return;
+        }
+        stopSpeech();
+        const rec = new SR();
+        rec.lang = 'en-US';
+        rec.continuous = false;
+        rec.interimResults = true;
+        rec.maxAlternatives = 3;
+        const a = { rec, started: false, dead: false, got: false, err: '', alts: [] };
+        active = a;
+        state.recognition = rec;
+        const judge = (alts) => {
+          if (a.got || !alts.length) return;
+          a.got = true;
+          const step = getStep();
+          document.getElementById('free-input').value = alts.find(t => isCorrect(t, step)) || alts[0] || '';
+          checkAnswer();
+        };
+        rec.onstart = () => { state.isListening = true; setBtn(true); };
+        rec.onresult = (e) => {
+          if (a.dead) return;
+          let finalAlts = [], interim = '';
+          for (let i = 0; i < e.results.length; i++) {
+            const res = e.results[i];
+            if (res.isFinal) finalAlts = Array.from(res).map(r => r.transcript);
+            else interim = res[0] ? res[0].transcript : '';
+          }
+          if (finalAlts.length) { a.alts = finalAlts; judge(finalAlts); }
+          else if (interim) a.alts = [interim];
+        };
+        rec.onerror = (e) => { if (!a.dead) a.err = (e && e.error) || ''; };
+        rec.onend = () => {
+          if (active === a) active = null;
+          state.isListening = false;
+          setBtn(false);
+          if (a.dead || a.got) return;
+          if (a.alts.length && a.err !== 'not-allowed' && a.err !== 'service-not-allowed') { judge(a.alts); return; }
+          const msgs = { 'not-allowed': 'マイクの許可が必要です。ブラウザの設定で許可するか、カードで答えてね。', 'service-not-allowed': 'マイクの許可が必要です。ブラウザの設定で許可するか、カードで答えてね。', 'no-speech': '声が聞こえませんでした。もう一度どうぞ。', 'audio-capture': 'マイクが見つかりません。カードや入力で答えてね。', 'network': '音声認識の通信に失敗しました。カードや入力で答えてね。' };
+          showToast(msgs[a.err] || '声を取得できませんでした。カードタップや入力でも試せるよ！');
+        };
+        showToast('準備中…合図が出たら話してね。');
+        setTimeout(() => {
+          if (a.dead) return;
+          try { rec.start(); a.started = true; }
+          catch (e) {
+            if (active === a) active = null;
+            state.isListening = false; setBtn(false);
+            showToast('マイクを開始できませんでした。少し待って、カードや入力でも試せるよ！');
+          }
+        }, 250);
       });
     }
 
