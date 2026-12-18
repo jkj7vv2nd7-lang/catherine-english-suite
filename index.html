@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catherine English Suite — 猫のCatherineと英会話</title>
+<meta name="description" content="中学入学レベルから旅行・生活の英会話まで、猫のCatherineと段階的に練習できる2つの英会話アプリ。">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta property="og:title" content="Catherine English Suite">
+<meta property="og:description" content="猫のCatherineと英会話。StepUpとTalk Proの2つのアプリ。">
+<meta property="og:image" content="https://jkj7vv2nd7-lang.github.io/catherine-english-suite/og.jpg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(160deg,#fff7e8,#ffe9d6 55%,#e8f2ff);color:#3a2e26;min-height:100vh}
+main{max-width:760px;margin:0 auto;padding:28px 18px 48px}
+.hero{text-align:center}
+.hero img{width:150px;height:150px;border-radius:34px;box-shadow:0 10px 28px rgba(120,70,20,.25)}
+h1{font-size:32px;margin:18px 0 6px}
+.lead{font-size:18px;line-height:1.7;margin:0 0 8px}
+.guide{font-size:17px;font-weight:700;margin:22px 0 12px;text-align:center}
+.cards{display:grid;gap:16px}
+@media(min-width:640px){.cards{grid-template-columns:1fr 1fr}}
+a.card{display:block;background:#fff;border:2px solid #f0d9bd;border-radius:22px;padding:24px 22px;text-decoration:none;color:inherit;box-shadow:0 6px 18px rgba(120,70,20,.12)}
+a.card.recommended{border-color:#e8833a}
+.badge{display:inline-block;background:#e8833a;color:#fff;font-weight:700;font-size:14px;border-radius:999px;padding:4px 12px;margin-bottom:10px}
+.badge.sub{background:#5b7fa6}
+.card h2{margin:0 0 8px;font-size:24px}
+.card p{margin:0 0 14px;font-size:16px;line-height:1.7}
+.go{font-size:18px;font-weight:800;color:#c95f14}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+.recommended .go{display:inline-block;animation:pulse 1.6s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.recommended .go{animation:none;outline:3px solid #e8833a;outline-offset:3px;border-radius:8px}}
+.manual{text-align:center;margin-top:26px;font-size:17px}
+.manual a{color:#c95f14;font-weight:700}
+.note{font-size:14px;line-height:1.7;color:#6b5a4d;margin-top:22px}
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <img src="icon-512.png" alt="猫のCatherine">
+    <h1>Catherine English Suite</h1>
+    <p class="lead">猫のCatherineと、英語でおしゃべり。<br>中学入学レベルから、旅行・生活の英会話まで。</p>
+  </div>
+  <p class="guide">まずは、こちらからどうぞ</p>
+  <div class="cards">
+    <a class="card recommended" href="catherine_stepup.html">
+      <span class="badge">はじめての方はこちら</span>
+      <h2>Catherine StepUp</h2>
+      <p>中1レベルから日常英会話の第一歩へ、全45フレーズを5段階で。単語カードを並べるだけでも進めます。ふりがな・訳の表示も切り替えられます。</p>
+      <span class="go">StepUpをはじめる →</span>
+    </a>
+    <a class="card" href="catherine_talk_pro.html">
+      <span class="badge sub">旅行・留学の前に</span>
+      <h2>Catherine Talk Pro</h2>
+      <p>24の生活場面で即答を練習。朝から夜までの1日体験、弱点の復習、分析グラフつきです。</p>
+      <span class="go">Talk Proをはじめる →</span>
+    </a>
+  </div>
+  <p class="manual"><a href="manual.html">使い方マニュアルを読む</a></p>
+  <p class="note">音声の読み上げとマイク入力は、お使いの端末・ブラウザによって使えない場合があります。その場合も、単語カードと文字入力だけで最後まで進められます。学習の記録はこの端末のブラウザ内にだけ保存されます。</p>
+</main>
+</body>
+</html>
